@@ -119,14 +119,36 @@ describe("Server", () => {
       expect(response.headers["content-type"]).toContain("application/pdf");
     });
 
-    it("skal returnere PDF ved gyldig refusjon-forespørsel", async () => {
+    it("skal returnere PDF ved refusjon-forespørsel med format=pdf", async () => {
       mockFetch();
-      const response = await request(app).get(REFUSJON_PATH).expect(200);
+      const response = await request(app)
+        .get(`${REFUSJON_PATH}?format=pdf`)
+        .expect(200);
       expect(response.headers["content-type"]).toContain("application/pdf");
+      expect(response.headers["content-disposition"]).toBe(
+        `inline; filename="refusjon-${DOKUMENT_ID}.pdf"`,
+      );
       expect(fetch).toHaveBeenCalledWith(
         `/refusjon/${DOKUMENT_ID}/pdf`,
         expect.objectContaining({ method: "GET" }),
       );
+    });
+
+    it("skal vise refusjon i HTML-side med tilbakemelding uten å hente PDF", async () => {
+      mockFetch();
+      const response = await request(app).get(REFUSJON_PATH).expect(200);
+      expect(response.headers["content-type"]).toContain("text/html");
+      expect(response.headers["content-security-policy"]).toBe(
+        "default-src 'self'; object-src 'none'; base-uri 'none'",
+      );
+      expect(response.text).toContain('id="feedbackBtn"');
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("skal redirecte til /sesjonfeil for refusjon-visning når token mangler", async () => {
+      vi.mocked(getToken).mockReturnValueOnce(null);
+      const response = await request(app).get(REFUSJON_PATH).expect(302);
+      expect(response.headers.location).toBe("/dokument/sesjonfeil");
     });
 
     it("skal sette Content-Disposition med riktig filnavn", async () => {

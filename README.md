@@ -62,3 +62,7 @@ sequenceDiagram
     LPS-->>Proxy: Returner PDF
     Proxy-->>User: Returner PDF
 ```
+
+## Refusjon med tilbakemelding
+
+Refusjon (`/dokument/refusjon/<id>.pdf`) vises i en HTML-side (`dist/refusjon/index.html`) med en knapp for tilbakemelding. Siden laster PDF-en i en iframe fra samme URL med `?format=pdf`. Hvis proxyen redirecter iframen til en feilside, viser siden feilsiden i hele vinduet. Andre dokumenttyper returneres fortsatt som ren PDF.

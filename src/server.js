@@ -19,6 +19,8 @@ const app = express();
 app.disable("x-powered-by");
 
 const BASE_PATH = "/dokument";
+const REFUSJON_VISNING_CSP =
+  "default-src 'self'; object-src 'none'; base-uri 'none'";
 let decoratorModulePromise;
 
 function getDecoratorEnv() {
@@ -131,6 +133,22 @@ app.get(`${BASE_PATH}/:dokumentType/:dokumentId.pdf`, async (req, res) => {
   if (!validation.ok) {
     logger.error("Ugyldig token");
     return res.redirect(`${BASE_PATH}/sesjonfeil`);
+  }
+
+  // Refusjon vises i en HTML-side med tilbakemeldingsknapp.
+  // Siden laster selve PDF-en i en iframe fra samme URL med ?format=pdf.
+  if (dokumentType === "refusjon" && req.query.format !== "pdf") {
+    res.setHeader("Content-Security-Policy", REFUSJON_VISNING_CSP);
+    return res.sendFile(
+      "dist/refusjon/index.html",
+      { root: process.cwd() },
+      (err) => {
+        if (err) {
+          logger.error("Server: Feil ved visning av refusjon", err);
+          if (!res.headersSent) res.redirect(`${BASE_PATH}/feilmelding`);
+        }
+      },
+    );
   }
 
   let result;
