@@ -93,11 +93,22 @@ app.options(`${BASE_PATH}/fce/sett-transmission-lest`, (_req, res) => {
 app.get(`${BASE_PATH}/fce/sett-transmission-lest`, async (req, res) => {
   setFceCorsHeaders(res);
 
+  const { transmissionId, extendedType } = req.query;
+
+  if (extendedType === "REFUSJON") {
+    res
+      .status(200)
+      .send(
+        "Dette er et nytt dokument refusjon av sykepenger, [les mer om dette her](https://www.ansatt.dev.nav.no/arbeidsgiver/informasjonrefusjon)",
+      );
+  } else {
+    res.status(200).send("");
+  }
+
   // Svarer med tom string umiddelbart
   // Unngår støy med frontend loading og unødvendig feilmelding ved timeout/intern feil
-  res.status(200).send("");
+  //res.status(200).send("");
 
-  const { transmissionId } = req.query;
   const token = getToken(req.headers.authorization);
 
   if (!token) {
