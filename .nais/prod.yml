@@ -28,7 +28,7 @@ spec:
         - host: platform.altinn.no
       rules:
         - application: nav-dekoratoren
-          namespace: personbruker
+          namespace: navno
         - application: sykepenger-im-lps-api
           namespace: helsearbeidsgiver
         - application: fritakagp
