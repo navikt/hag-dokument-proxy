@@ -2,6 +2,7 @@ import { requestOboToken } from "@navikt/oasis";
 import { logger } from "@navikt/pino-logger";
 import { validate } from "uuid";
 import { hentFraPdfgen } from "./pdfgen.js";
+import { loggUpstreamFeil } from "./loggUpstreamFeil.js";
 
 const FRITAKAGP_API_BASEPATH = process.env.FRITAKAGP_API_BASEPATH || "";
 const FRITAKAGP_AUDIENCE = process.env.FRITAKAGP_AUDIENCE || "";
@@ -67,8 +68,10 @@ export async function hentFritakagpDokument(token, dokumentType, dokumentId) {
   });
 
   if (!jsonResponse.ok) {
-    logger.error(
-      `Feil ved henting av fritakagp-data fra ${fritakagpUrl}: ${jsonResponse.status} ${jsonResponse.statusText}`,
+    loggUpstreamFeil(
+      jsonResponse,
+      { dokumentType, dokumentId },
+      `Feil ved henting av fritakagp-data fra ${fritakagpUrl}`,
     );
     if (jsonResponse.status === 404) return { ok: false, redirect: "/404" };
     if (jsonResponse.status === 403) return { ok: false, redirect: "/403" };
