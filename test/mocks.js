@@ -10,6 +10,7 @@ vi.mock("@navikt/nav-dekoratoren-moduler/ssr/index.js", () => ({
 vi.mock("@navikt/pino-logger", () => ({
   logger: {
     error: vi.fn(),
+    warn: vi.fn(),
     info: vi.fn(),
   },
 }));

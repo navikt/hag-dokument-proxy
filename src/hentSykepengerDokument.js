@@ -1,6 +1,7 @@
 import { requestOboToken } from "@navikt/oasis";
 import { logger } from "@navikt/pino-logger";
 import { validate } from "uuid";
+import { loggUpstreamFeil } from "./loggUpstreamFeil.js";
 
 const API_BASEPATH = process.env.API_BASEPATH || "";
 const AUDIENCE = process.env.AUDIENCE || "";
@@ -39,8 +40,10 @@ export async function hentSykepengerDokument(token, dokumentType, dokumentId) {
   });
 
   if (!data.ok) {
-    logger.error(
-      `Feil ved henting av ${dokumentType} med ID ${dokumentId}: ${data.status} ${data.statusText}`,
+    loggUpstreamFeil(
+      data,
+      { dokumentType, dokumentId },
+      `Feil ved henting av ${dokumentType} med ID ${dokumentId}`,
     );
     if (data.status === 404) return { ok: false, redirect: "/404" };
     if (data.status === 403) return { ok: false, redirect: "/403" };

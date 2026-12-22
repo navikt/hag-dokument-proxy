@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import request from "supertest";
 import "./mocks.js";
 import { getToken, validateToken, requestOboToken } from "@navikt/oasis";
+import { logger } from "@navikt/pino-logger";
 import * as decoratorModule from "@navikt/nav-dekoratoren-moduler/ssr/index.js";
 
 const { default: app } = await import("../src/server.js");
@@ -88,6 +89,7 @@ function mockFritakagpFetch({
 
 describe("Server", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.mocked(getToken).mockReturnValue("mock-token");
@@ -193,6 +195,38 @@ describe("Server", () => {
       const response = await request(app).get(SYKMELDING_PATH).expect(302);
       expect(response.headers.location).toBe("/dokument/feilmelding");
     });
+
+    it("skal redirecte til /403 når upstream returnerer 401", async () => {
+      mockFetch({ ok: false, status: 401 });
+      const response = await request(app).get(SYKMELDING_PATH).expect(302);
+      expect(response.headers.location).toBe("/dokument/403");
+    });
+
+    it.each([403, 404])(
+      "skal logge warn og ikke error når upstream returnerer %i",
+      async (status) => {
+        mockFetch({ ok: false, status });
+        await request(app).get(SYKMELDING_PATH).expect(302);
+        expect(logger.warn).toHaveBeenCalledWith(
+          { status, dokumentType: "sykmelding", dokumentId: DOKUMENT_ID },
+          expect.stringContaining(`${status}`),
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([401, 500])(
+      "skal logge error når upstream returnerer %i",
+      async (status) => {
+        mockFetch({ ok: false, status });
+        await request(app).get(SYKMELDING_PATH).expect(302);
+        expect(logger.error).toHaveBeenCalledWith(
+          { status, dokumentType: "sykmelding", dokumentId: DOKUMENT_ID },
+          expect.stringContaining(`${status}`),
+        );
+        expect(logger.warn).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe("Fritakagp PDF-endepunkt", () => {
@@ -227,6 +261,32 @@ describe("Server", () => {
       const response = await request(app).get(GRAVID_KRAV_PATH).expect(302);
       expect(response.headers.location).toBe("/dokument/403");
     });
+
+    it.each([403, 404])(
+      "skal logge warn og ikke error når fritakagp API returnerer %i",
+      async (status) => {
+        mockFritakagpFetch({ jsonOk: false, jsonStatus: status });
+        await request(app).get(GRAVID_KRAV_PATH).expect(302);
+        expect(logger.warn).toHaveBeenCalledWith(
+          { status, dokumentType: "gravid-krav", dokumentId: DOKUMENT_ID },
+          expect.stringContaining(`${status}`),
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([401, 500])(
+      "skal logge error når fritakagp API returnerer %i",
+      async (status) => {
+        mockFritakagpFetch({ jsonOk: false, jsonStatus: status });
+        await request(app).get(GRAVID_KRAV_PATH).expect(302);
+        expect(logger.error).toHaveBeenCalledWith(
+          { status, dokumentType: "gravid-krav", dokumentId: DOKUMENT_ID },
+          expect.stringContaining(`${status}`),
+        );
+        expect(logger.warn).not.toHaveBeenCalled();
+      },
+    );
 
     it("skal returnere PDF når pdfgen feiler første gang men lykkes på retry", async () => {
       vi.stubGlobal(
